@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Flight Finder ✈️</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-white flex flex-col items-center min-h-screen p-6">
+    <h1 class="text-4xl font-bold mt-6 mb-4 text-blue-400">Flight Finder ✈️</h1>
+    <p class="mb-6 text-gray-300">Select your departure and arrival airports.</p>
+
+    <form id="flightForm" class="bg-gray-900 p-6 rounded-xl shadow-lg w-full max-w-md space-y-4">
+        <div>
+            <label class="block text-gray-400 mb-1">Departure Airport:</label>
+            <select name="dep_iata" required class="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white">
+                {% for airport in airports %}
+                <option value="{{ airport.code }}">{{ airport.city }} ({{ airport.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-gray-400 mb-1">Arrival Airport:</label>
+            <select name="arr_iata" required class="w-full p-2 rounded bg-gray-800 border border-gray-700 text-white">
+                {% for airport in airports %}
+                <option value="{{ airport.code }}">{{ airport.city }} ({{ airport.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 transition rounded p-2 font-semibold">
+            Search Flights
+        </button>
+    </form>
+
+    <div id="results" class="mt-8 w-full max-w-3xl"></div>
+
+    <script>
+        const form = document.getElementById("flightForm");
+        const resultsDiv = document.getElementById("results");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            resultsDiv.innerHTML = "<p class='text-gray-400'>Loading flights...</p>";
+
+            const formData = new FormData(form);
+            const response = await fetch("/search", {
+                method: "POST",
+                body: formData,
+            });
+
+            const data = await response.json();
+            if (data.flights.length === 0) {
+                resultsDiv.innerHTML = `<p class='text-red-400 text-lg mt-4'>${data.message}</p>`;
+                return;
+            }
+
+            let html = `<p class='text-green-400 mb-4 text-lg font-medium'>${data.message}</p>`;
+
+            html += `<h2 class="text-2xl mt-6 mb-2 text-yellow-300 font-semibold">✨ Best 3 Flights (Llama 3.2 AI Selected)</h2>`;
+            data.best_flights.forEach(f => {
+                html += `
+                    <div class="bg-gray-900 border border-yellow-500 p-4 mb-4 rounded-lg">
+                        <h3 class="text-xl font-semibold text-yellow-400 mb-2">${f.airline} (${f.flight_number})</h3>
+                        <p><strong>From:</strong> ${f.from}</p>
+                        <p><strong>To:</strong> ${f.to}</p>
+                        <p><strong>Departure:</strong> ${f.dep_time}</p>
+                        <p><strong>Arrival:</strong> ${f.arr_time}</p>
+                        <p><strong>Status:</strong> <span class="text-yellow-300">${f.status}</span></p>
+                    </div>
+                `;
+            });
+
+            html += `<h2 class="text-2xl mt-6 mb-2 text-blue-300 font-semibold">All Flights</h2>`;
+            data.flights.forEach(f => {
+                html += `
+                    <div class="bg-gray-900 border border-gray-700 p-4 mb-4 rounded-lg">
+                        <h3 class="text-xl font-semibold text-blue-400 mb-2">${f.airline} (${f.flight_number})</h3>
+                        <p><strong>From:</strong> ${f.from}</p>
+                        <p><strong>To:</strong> ${f.to}</p>
+                        <p><strong>Departure:</strong> ${f.dep_time}</p>
+                        <p><strong>Arrival:</strong> ${f.arr_time}</p>
+                        <p><strong>Status:</strong> ${f.status}</p>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+        });
+    </script>
+</body>
+</html>
